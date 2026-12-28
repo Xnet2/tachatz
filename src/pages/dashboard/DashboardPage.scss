@@ -1,0 +1,6 @@
+@use '../../resources/variables' as *;
+
+.dashboard .chart {
+  height: 400px;
+  overflow-y: scroll;
+}

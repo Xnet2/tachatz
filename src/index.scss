@@ -1,0 +1,98 @@
+@use './resources/variables' as vars;
+@use './resources/map';
+@import 'leaflet/dist/leaflet.css';
+
+$font-family-base: 'Rubik Variable', 'Rubik', sans-serif;
+$font-family-code: source-code-pro, 'Menlo', 'Monaco', 'Consolas', 'Courier New', monospace;
+
+// One accent, thin lines and white cards. ThemeContext carries the same values for MUI/antd.
+:root {
+  --bg: #f8fafc;
+  --dot: #dbe3ea;
+  --wash: rgb(13 148 136 / 7%);
+  --surface: #fff;
+  --ink: #0f172a;
+  --muted: #5b6678;
+  --line: #e6eaf0;
+  --accent: #0d8274;
+  --accent-soft: #e0f4f1;
+  --bad: #b4372f;
+  --shadow: 0 18px 40px -26px rgb(15 23 42 / 28%);
+}
+
+.dark {
+  --bg: #0e1522;
+  --dot: #1c2738;
+  --wash: rgb(45 212 191 / 6%);
+  --surface: #151e2e;
+  --ink: #eef2f7;
+  --muted: #9aa7ba;
+  --line: #263246;
+  --accent: #4fd1c0;
+  --accent-soft: #17383a;
+  --bad: #f0938b;
+  --shadow: 0 18px 40px -26px rgb(0 0 0 / 80%);
+}
+
+html,
+body {
+  overscroll-behavior: none;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+body {
+  margin: 0;
+  font-family: $font-family-base;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family: $font-family-code;
+}
+
+.main.ant-layout {
+  color: var(--ink);
+  background:
+    linear-gradient(var(--wash), transparent 420px),
+    radial-gradient(var(--dot) 1px, transparent 1.4px) 0 0 / 36px 36px,
+    var(--bg);
+
+  .ant-layout {
+    background: transparent;
+  }
+}
+
+.main {
+  font-family: $font-family-base;
+}
+
+.page-title {
+  margin-top: 0;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
+  color: var(--ink) !important;
+}
+
+.ant-select-dropdown,
+.ant-picker-dropdown {
+  z-index: 10000;
+}
+
+.hideOnDesktop {
+  display: none !important;
+}
+
+@media only screen and (width < vars.$mobile-max-width) {
+  .hideOnMobile {
+    display: none !important;
+  }
+
+  .hideOnDesktop {
+    display: block !important;
+  }
+}

@@ -1,0 +1,41 @@
+@use '../../resources/variables' as vars;
+
+.header-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  svg {
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+    border-radius: 13px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+}
+
+@media only screen and (width < vars.$mobile-max-width) {
+  .header-logo {
+    gap: 8px;
+    font-size: 17px;
+
+    svg {
+      width: 34px;
+      height: 34px;
+      padding: 6px;
+      border-radius: 11px;
+    }
+  }
+}

@@ -1,0 +1,41 @@
+.main-header.ant-layout-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 68px;
+  margin: 12px 16px 0;
+  padding-inline: 20px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--ink);
+  line-height: 1;
+  box-shadow: var(--shadow);
+  z-index: 2;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* mobile-only drawer opener; .hideOnDesktop can't be used here because its
+   `display: block !important` would defeat .header-link's flex centering */
+.main-header .hamburger {
+  display: none;
+}
+
+@media only screen and (width < 768px) {
+  .main-header.ant-layout-header {
+    height: 60px;
+    margin: 8px 8px 0;
+    padding-inline: 10px;
+    border-radius: 20px;
+  }
+
+  .main-header .hamburger {
+    display: flex;
+  }
+}

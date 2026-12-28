@@ -1,0 +1,26 @@
+import { PaidTwoTone } from '@mui/icons-material'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import DonateModal from 'src/pages/DonateModal/DonateModal'
+
+export const DonationButton = () => {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+
+  const tooltip_title = t('donate_title')
+
+  const onOpen = () => setOpen(true)
+  const onClose = () => setOpen(false)
+  return (
+    <>
+      <button
+        className="header-link"
+        onClick={onOpen}
+        aria-label={tooltip_title}
+        title={tooltip_title}>
+        <PaidTwoTone fontSize="inherit" />
+      </button>
+      <DonateModal isVisible={open} onClose={onClose} />
+    </>
+  )
+}

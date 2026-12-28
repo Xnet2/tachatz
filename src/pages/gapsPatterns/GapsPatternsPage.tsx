@@ -1,0 +1,344 @@
+import { Alert, CircularProgress, Grid, Typography } from '@mui/material'
+import { Radio, RadioChangeEvent, Space } from 'antd'
+import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  Bar,
+  CartesianGrid,
+  Cell,
+  ComposedChart,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  TooltipContentProps,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import dayjs from 'src/dayjs'
+import { useGlobalSearch } from 'src/hooks/useGlobalSearch'
+import { usePageState } from 'src/hooks/usePageState'
+import { addDays, type CivilDate, civilDateToDayjs, todayCivilDate } from 'src/model/time/civilDate'
+import { INPUT_SIZE } from 'src/resources/sizes'
+import SkeletonLoader from 'src/shared/SkeletonLoader'
+import Widget from 'src/shared/Widget'
+import { getRoutesAsync } from '../../api/gtfsService'
+import { BusRoute } from '../../model/busRoute'
+import { CivilDateSelector } from '../components/CivilDateSelector'
+import { Label } from '../components/Label'
+import LineNumberSelector from '../components/LineSelector'
+import { NotFound } from '../components/NotFound'
+import OperatorSelector from '../components/OperatorSelector'
+import { PageContainer } from '../components/PageContainer'
+import RouteSelector from '../components/RouteSelector'
+import { Row } from '../components/Row'
+import { mapColorByExecution } from '../components/utils'
+import InfoYoutubeModal from '../components/YoutubeModal'
+import { useGapsList } from './useGapsList'
+import './GapsPatternsPage.scss'
+
+type SortingMode = 'hour' | 'severity'
+type GapsParams = { startDate: CivilDate; endDate: CivilDate }
+type GapsUi = { scrollPosition: number; sortingMode: SortingMode }
+
+interface BusLineStatisticsProps {
+  lineRef: number
+  operatorRef: string
+  fromDate: dayjs.Dayjs
+  toDate: dayjs.Dayjs
+  sortingMode: SortingMode
+  setSortingMode: (mode: SortingMode) => void
+}
+
+const DEFAULT_START_DATE = addDays(todayCivilDate(), -7)
+const DEFAULT_END_DATE = addDays(todayCivilDate(), -1)
+
+const CustomTooltip = ({ active, payload }: TooltipContentProps) => {
+  const { t } = useTranslation()
+  if (active && payload && payload.length > 1) {
+    const actualRides = Number(payload[0].value)
+    const plannedRides = Number(payload[1].value)
+    const actualPercentage =
+      plannedRides > 0 ? ((actualRides / plannedRides) * 100).toFixed(0) : '0'
+
+    return (
+      <div className="custom-tooltip tooltip-style">
+        {t('gaps_tooltip_rides_executed', {
+          percentage: actualPercentage,
+          actual: actualRides,
+          planned: plannedRides,
+        })}
+      </div>
+    )
+  }
+  return null
+}
+
+function GapsByHour({
+  lineRef,
+  operatorRef,
+  fromDate,
+  toDate,
+  sortingMode,
+  setSortingMode,
+}: BusLineStatisticsProps) {
+  const { hourlyData, cutoffDate } = useGapsList(
+    fromDate,
+    toDate,
+    operatorRef,
+    lineRef,
+    sortingMode,
+  )
+  const isLoading = !hourlyData.length
+  const { t } = useTranslation()
+  const maxHourlyRides = Math.max(
+    ...hourlyData.map((entry) => entry.planned_rides),
+    ...hourlyData.map((entry) => entry.actual_rides),
+  )
+
+  return (
+    lineRef > 0 && (
+      <Widget marginBottom>
+        {isLoading && lineRef ? (
+          <SkeletonLoader active />
+        ) : (
+          <>
+            {cutoffDate && (
+              <Alert severity="warning" variant="outlined" sx={{ marginBottom: 2 }}>
+                {t('gaps_patterns_results_cut_off', {
+                  date: cutoffDate.format('DD/MM/YYYY'),
+                  // React escapes already; i18next would turn the slashes into &#x2F;
+                  interpolation: { escapeValue: false },
+                })}
+              </Alert>
+            )}
+            <Radio.Group
+              style={{ marginBottom: '10px' }}
+              onChange={(e: RadioChangeEvent) => setSortingMode(e.target.value as SortingMode)}
+              value={sortingMode}>
+              <Radio.Button value="hour">{t('order_by_hour')}</Radio.Button>
+              <Radio.Button value="severity">{t('order_by_severity')} </Radio.Button>
+            </Radio.Group>
+            <ResponsiveContainer width="100%" height={hourlyData.length * 50}>
+              <ComposedChart
+                layout="vertical"
+                width={500}
+                height={hourlyData.length * 50}
+                data={hourlyData}
+                margin={{
+                  top: 20,
+                  right: 20,
+                  bottom: 20,
+                  left: 20,
+                }}
+                barGap={-20}>
+                <CartesianGrid stroke="#f5f5f5" />
+                <XAxis
+                  type="number"
+                  xAxisId={0}
+                  reversed={true}
+                  orientation={'top'}
+                  domain={[0, maxHourlyRides]}
+                />
+                <XAxis
+                  type="number"
+                  xAxisId={1}
+                  reversed={true}
+                  orientation={'top'}
+                  domain={[0, maxHourlyRides]}
+                  hide
+                />
+                <YAxis
+                  dataKey="planned_hour"
+                  type="category"
+                  orientation={'right'}
+                  style={{ direction: 'ltr', marginTop: '-10px' }}
+                />
+                <Tooltip content={CustomTooltip} />
+                <Legend />
+                <Bar dataKey="actual_rides" barSize={20} radius={9} xAxisId={1} opacity={30}>
+                  {hourlyData.map((entry, index) => (
+                    <Cell
+                      key={`cell-${index}`}
+                      fill={mapColorByExecution(entry.planned_rides, entry.actual_rides)}
+                    />
+                  ))}
+                </Bar>
+                <Bar dataKey="planned_rides" barSize={20} fill="#413ea055" radius={9} xAxisId={0} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </>
+        )}
+      </Widget>
+    )
+  )
+}
+
+const GapsPatternsPage = () => {
+  const { params, setParams, ui, setUi } = usePageState<GapsParams, GapsUi>('gaps-patterns', {
+    params: { startDate: DEFAULT_START_DATE, endDate: DEFAULT_END_DATE },
+    ui: { scrollPosition: 0, sortingMode: 'hour' },
+  })
+  const { startDate, endDate } = params
+  const setStartDate = useCallback(
+    (next: CivilDate | null) => {
+      if (!next) return
+      setParams((prev) => ({ ...prev, startDate: next }))
+    },
+    [setParams],
+  )
+  const setEndDate = useCallback(
+    (next: CivilDate | null) => {
+      if (!next) return
+      setParams((prev) => ({ ...prev, endDate: next }))
+    },
+    [setParams],
+  )
+  const { search, updateSearch } = useGlobalSearch()
+  const { operatorId, lineNumber, routeKey } = search
+  const [routes, setRoutes] = useState<BusRoute[] | undefined>()
+  const [routesIsLoading, setRoutesIsLoading] = useState(false)
+  const { t } = useTranslation()
+
+  const loadSearchData = async (signal: AbortSignal | undefined) => {
+    setRoutesIsLoading(true)
+    try {
+      const fetchedRoutes = await getRoutesAsync(
+        startDate,
+        endDate,
+        operatorId ?? undefined,
+        lineNumber ?? undefined,
+        signal,
+      )
+      if (search.lineNumber === lineNumber) {
+        setRoutes(fetchedRoutes)
+      }
+    } catch (err) {
+      if ((err as Error)?.name !== 'AbortError') {
+        console.error('Failed to load routes:', err)
+        // Clear stale routes from the previous line so a failed fetch
+        // doesn't leave the old line's routes showing as if they're valid.
+        // Guarded by the line check (mirrors the success path) so we don't
+        // clobber a newer in-flight search.
+        if (search.lineNumber === lineNumber) {
+          setRoutes(undefined)
+          updateSearch({ routeKey: null })
+        }
+      }
+    } finally {
+      setRoutesIsLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const signal = controller.signal
+    if (!operatorId || operatorId === '0' || !lineNumber) {
+      updateSearch({ routeKey: null })
+      setRoutes(undefined)
+      return
+    }
+    void loadSearchData(signal)
+    return () => controller.abort()
+  }, [operatorId, lineNumber, endDate, startDate, updateSearch])
+
+  return (
+    <PageContainer>
+      <Typography variant="h4" className="page-title">
+        {t('gaps_patterns_page_title')}
+        <InfoYoutubeModal
+          label={t('open_video_about_this_page')}
+          title={t('youtube_modal_info_title')}
+          videoUrl="https://www.youtube-nocookie.com/embed?v=-C_rZlbHBmk&list=PL6Rh06rT7uiX1AQE-lm55hy-seL3idx3T&index=4"
+        />
+      </Typography>
+      <Space orientation="vertical" size="middle" style={{ marginBottom: '22px' }}>
+        <Alert severity="info" variant="outlined" icon={false}>
+          {t('gaps_patterns_page_description')}
+        </Alert>
+      </Space>
+      {startDate > endDate ? (
+        <Alert severity="error" variant="outlined">
+          {t('bug_date_alert')}
+        </Alert>
+      ) : null}
+
+      <Grid container spacing={2} sx={{ maxWidth: INPUT_SIZE, alignItems: 'center' }}>
+        <Grid size={{ xs: 12, sm: 4 }} className="hideOnMobile">
+          <Label text={t('choose_dates')} />
+        </Grid>
+        <Grid
+          container
+          size={{ xs: 12, sm: 8 }}
+          spacing={2}
+          sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+          <Grid size={{ xs: 6 }}>
+            <CivilDateSelector value={startDate} onChange={setStartDate} customLabel={t('start')} />
+          </Grid>
+          <Grid size={{ xs: 6 }}>
+            <CivilDateSelector
+              value={endDate}
+              onChange={setEndDate}
+              minDate={startDate}
+              customLabel={t('end')}
+            />
+          </Grid>
+        </Grid>
+
+        <Grid size={{ xs: 12, sm: 4 }} className="hideOnMobile">
+          <Label text={t('choose_operator')} />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 8 }}>
+          <OperatorSelector
+            operatorId={operatorId ?? undefined}
+            setOperatorId={(id) => updateSearch({ operatorId: id })}
+            excludeIsraelRailways
+          />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 4 }} className="hideOnMobile">
+          <Label text={t('choose_line')} />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 8 }}>
+          <LineNumberSelector
+            operatorId={operatorId ?? undefined}
+            date={startDate}
+            lineNumber={lineNumber ?? undefined}
+            setLineNumber={(number) => updateSearch({ lineNumber: number })}
+          />
+        </Grid>
+        <Grid size={{ xs: 12 }}>
+          {routesIsLoading && (
+            <Row>
+              <Label text={t('loading_routes')} />
+              <CircularProgress />
+            </Row>
+          )}
+          {!routesIsLoading &&
+            routes &&
+            (routes.length === 0 ? (
+              <NotFound>{t('line_not_found')}</NotFound>
+            ) : (
+              <>
+                <RouteSelector
+                  routes={routes}
+                  routeKey={routeKey ?? undefined}
+                  setRouteKey={(key) => updateSearch({ routeKey: key ?? null })}
+                />
+              </>
+            ))}
+        </Grid>
+      </Grid>
+      <Grid size={{ xs: 12 }}>
+        <GapsByHour
+          lineRef={routes?.find((route) => route.key === routeKey)?.lineRef || 0}
+          operatorRef={operatorId || ''}
+          fromDate={civilDateToDayjs(startDate)}
+          toDate={civilDateToDayjs(endDate)}
+          sortingMode={ui.sortingMode}
+          setSortingMode={(mode) => setUi((prev) => ({ ...prev, sortingMode: mode }))}
+        />
+      </Grid>
+    </PageContainer>
+  )
+}
+
+export default GapsPatternsPage

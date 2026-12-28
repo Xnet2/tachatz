@@ -1,0 +1,31 @@
+.main .ant-layout-sider {
+  position: relative;
+  z-index: 1;
+  margin-block: 12px;
+  margin-inline: 16px 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+
+  .ant-layout-sider-children {
+    overflow: hidden auto;
+  }
+
+  .ant-layout-sider-trigger {
+    position: absolute;
+    width: 100% !important;
+    border-top: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+  }
+}
+
+.ant-drawer .ant-drawer-header {
+  border-bottom: 1px solid var(--line);
+
+  .ant-drawer-header-title {
+    justify-content: end;
+  }
+}

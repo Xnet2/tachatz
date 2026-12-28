@@ -1,0 +1,141 @@
+import type { Locator, Page } from '@playwright/test'
+import Selectors from './SelectorsModel'
+import {
+  clearInputField,
+  expect,
+  fillDateField,
+  harOptions,
+  setupTest,
+  test,
+  visitPage,
+} from './utils'
+
+async function selectLineNumberAndRoute(page: Page, lineNumber: Locator, route: Locator) {
+  await lineNumber.fill('64')
+  await route.click()
+  await page
+    .getByRole('option', {
+      name: 'הרב עובדיה יוסף/שלום צלח-פתח תקווה ⟵ מסוף כרמלית/הורדה-תל אביב יפו',
+    })
+    .click()
+}
+
+async function clickClearButton(page: Page) {
+  await page.getByRole('button', { name: 'נקה' }).click()
+}
+
+test.describe('clearButton functionality', () => {
+  test.beforeEach(async ({ page, advancedRouteFromHAR }) => {
+    await setupTest(page)
+    await advancedRouteFromHAR('tests/HAR/clearbutton.har', harOptions)
+  })
+
+  test.describe('clearButton functionality at StationStopsPage', () => {
+    test('after clear `line-number` value - should hide `stop` & `route` inputs', async ({
+      page,
+    }) => {
+      await visitPage(page, 'station_stops_page_title')
+      await fillDateField(page, 'תאריך')
+      const { operator, lineNumber, route, stop } = new Selectors(page)
+
+      await operator.click()
+      await page.getByRole('option', { name: 'אלקטרה אפיקים', exact: true }).click()
+
+      await selectLineNumberAndRoute(page, lineNumber, route)
+      await clearInputField(lineNumber)
+      await expect(route).toBeDisabled()
+      await expect(stop).toBeDisabled()
+    })
+
+    test('after clear `route` input value - should hide `stop` input', async ({ page }) => {
+      await visitPage(page, 'station_stops_page_title')
+      const { operator, lineNumber, route, stop } = new Selectors(page)
+      await fillDateField(page, 'תאריך')
+      await operator.click()
+      await page.getByRole('option', { name: 'אלקטרה אפיקים', exact: true }).click()
+      await selectLineNumberAndRoute(page, lineNumber, route)
+      await clickClearButton(page)
+      await expect(stop).toBeDisabled()
+    })
+  })
+
+  test.describe('clearButton functionality at GapsPage', () => {
+    test('after clear LineNumber input value - route inputs should be disable', async ({
+      page,
+    }) => {
+      await visitPage(page, 'gaps_page_title')
+      await fillDateField(page, 'תאריך')
+      const { operator, lineNumber, route } = new Selectors(page)
+      await operator.click()
+      await page.getByRole('option', { name: 'אלקטרה אפיקים', exact: true }).click()
+      await selectLineNumberAndRoute(page, lineNumber, route)
+      await route.waitFor({ state: 'visible' })
+      await clearInputField(lineNumber)
+      await expect(route).toBeDisabled()
+    })
+
+    test('after clear route input value - stop input should be hidden', async ({ page }) => {
+      await visitPage(page, 'gaps_page_title')
+      const { operator, lineNumber, route, stop } = new Selectors(page)
+      await fillDateField(page, 'תאריך')
+      await operator.click()
+      await page.getByRole('option', { name: 'אלקטרה אפיקים', exact: true }).click()
+      await selectLineNumberAndRoute(page, lineNumber, route)
+      await expect(stop).not.toBeVisible()
+    })
+  })
+  test.describe('clear button functionality at GapsPatternsPage', () => {
+    test('after clear LineNumber input value - stop and route inputs should be hidden', async ({
+      page,
+    }) => {
+      await visitPage(page, 'gaps_patterns_page_title')
+      await fillDateField(page, 'התחלה')
+      await fillDateField(page, 'סיום')
+      const { operator, lineNumber, route, stop } = new Selectors(page)
+      await operator.click()
+      await page.getByRole('option', { name: 'אלקטרה אפיקים', exact: true }).click()
+      await selectLineNumberAndRoute(page, lineNumber, route)
+      await clearInputField(lineNumber)
+      await expect(route).not.toBeVisible()
+      await expect(stop).not.toBeVisible()
+    })
+
+    test('after clear route input value - stop input should be hidden', async ({ page }) => {
+      await visitPage(page, 'gaps_patterns_page_title')
+      await fillDateField(page, 'התחלה')
+      await fillDateField(page, 'סיום')
+      const { operator, lineNumber, route, stop } = new Selectors(page)
+      await operator.click()
+      await page.getByRole('option', { name: 'אלקטרה אפיקים', exact: true }).click()
+      await selectLineNumberAndRoute(page, lineNumber, route)
+      await clickClearButton(page)
+      await expect(stop).not.toBeVisible()
+    })
+  })
+  test.describe('clear button functionality at SingleLineMapPage', () => {
+    test('after clear LineNumber input value - stop and route inputs should be hidden', async ({
+      page,
+    }) => {
+      await visitPage(page, 'singleline_map_page_title')
+      await fillDateField(page, 'תאריך')
+      const { operator, lineNumber, route, stop } = new Selectors(page)
+      await operator.click()
+      await page.getByRole('option', { name: 'אלקטרה אפיקים', exact: true }).click()
+      await selectLineNumberAndRoute(page, lineNumber, route)
+      await clearInputField(lineNumber)
+      await expect(route).toBeDisabled()
+      await expect(stop).toBeHidden()
+    })
+
+    test('after clear route input value - stop input should be hidden', async ({ page }) => {
+      await visitPage(page, 'singleline_map_page_title')
+      const { operator, lineNumber, route, stop } = new Selectors(page)
+      await fillDateField(page, 'תאריך')
+      await operator.click()
+      await page.getByRole('option', { name: 'אלקטרה אפיקים', exact: true }).click()
+      await selectLineNumberAndRoute(page, lineNumber, route)
+      await clickClearButton(page)
+      await expect(stop).not.toBeVisible()
+    })
+  })
+})

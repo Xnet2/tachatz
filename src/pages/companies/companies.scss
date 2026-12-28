@@ -1,0 +1,97 @@
+.companies {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 12px auto 32px;
+
+  h1 {
+    margin: 0;
+    font-size: clamp(28px, 5vw, 40px);
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  > p {
+    margin: 10px 0 0;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  ol {
+    margin: 26px 0 0;
+    padding: 6px;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--surface);
+  }
+
+  button {
+    display: grid;
+    grid-template-columns: 30px auto 1fr auto;
+    align-items: baseline;
+    gap: 8px 10px;
+    width: 100%;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 18px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--bg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+    }
+  }
+
+  .rank,
+  small {
+    color: var(--muted);
+  }
+
+  strong {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  b {
+    font-size: 19px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .track {
+    grid-column: 2 / -1;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--line);
+  }
+
+  .track i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+
+  .companies-note {
+    font-size: 13px;
+  }
+}
+
+@media only screen and (width < 600px) {
+  .companies button {
+    grid-template-columns: 24px 1fr auto;
+
+    small {
+      display: none;
+    }
+  }
+}

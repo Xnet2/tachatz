@@ -1,0 +1,169 @@
+import { Alert, CircularProgress, Grid, Typography } from '@mui/material'
+import { useQuery } from '@tanstack/react-query'
+import { useCallback, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useGlobalSearch } from 'src/hooks/useGlobalSearch'
+import { usePageState } from 'src/hooks/usePageState'
+import { type CivilDate, civilDateToDayjs } from 'src/model/time/civilDate'
+import { INPUT_SIZE } from 'src/resources/sizes'
+import { getGapsAsync, SerializedGap, serializeGap } from '../../api/gapsService'
+import { getRoutesAsync } from '../../api/gtfsService'
+import { CivilDateSelector } from '../components/CivilDateSelector'
+import { Label } from '../components/Label'
+import LineNumberSelector from '../components/LineSelector'
+import { NotFound } from '../components/NotFound'
+import OperatorSelector from '../components/OperatorSelector'
+import { PageContainer } from '../components/PageContainer'
+import RouteSelector from '../components/RouteSelector'
+import { Row } from '../components/Row'
+import GapsTable from './GapsTable'
+
+const GapsPage = () => {
+  const { t } = useTranslation()
+  const { search, setSearch, updateSearch } = useGlobalSearch()
+  const { operatorId, lineNumber, date, routeKey } = search
+
+  // scrollPosition (auto-restored by usePageState) and the "only gaps" toggle are
+  // device-local UI state, kept out of the shareable params.
+  const { ui, setUi } = usePageState('gaps', {
+    params: {},
+    ui: { scrollPosition: 0, gapsOnly: false },
+  })
+
+  const singleLineMapBaseHref = useMemo(() => {
+    const params = new URLSearchParams()
+    params.set('date', search.date || '')
+    params.set('operatorId', search.operatorId || '')
+    params.set('lineNumber', search.lineNumber || '')
+    params.set('routeKey', search.routeKey || '')
+    return `/single-line-map?${params.toString()}`
+  }, [search.date, search.lineNumber, search.operatorId, search.routeKey])
+
+  const routesQuery = useQuery({
+    queryFn: ({ signal }) => {
+      if (!operatorId || !lineNumber) return null
+      return getRoutesAsync(date, date, operatorId, lineNumber, signal)
+    },
+    queryKey: ['gapsRoutes', operatorId, lineNumber, date],
+  })
+  const routes = routesQuery.data ?? undefined
+
+  const selectedRoute = useMemo(
+    () => routes?.find((route) => route.key === routeKey),
+    [routes, routeKey],
+  )
+
+  const gapsQuery = useQuery({
+    queryFn: async (): Promise<SerializedGap[] | null> => {
+      if (!operatorId || !selectedRoute || !date) return null
+      // The endpoint groups by Israel-local day, so asking for this one date is exact.
+      const day = civilDateToDayjs(date)
+      const res = await getGapsAsync(day, day, operatorId, selectedRoute.lineRef)
+      // Store JSON-serializable strings, not dayjs, so the persisted cache
+      // rehydrates losslessly; GapsTable revives them to dayjs on read.
+      return res.map(serializeGap)
+    },
+    queryKey: ['gaps', operatorId, selectedRoute?.lineRef, date],
+  })
+  const gaps = gapsQuery.data ?? undefined
+
+  const handleDateChange = (next: CivilDate | null) => {
+    if (!next) return
+    updateSearch({ date: next })
+  }
+
+  const handleOperatorChange = (operatorId: string) => {
+    // Changing/clearing the operator invalidates the chosen route (routes are
+    // per operator+line), so reset it to close the stale results table.
+    updateSearch({ operatorId, routeKey: null })
+  }
+
+  const handleLineNumberChange = (lineNumber: string) => {
+    setSearch((current) =>
+      lineNumber === current.lineNumber
+        ? { ...current }
+        : { ...current, lineNumber, routeKey: null },
+    )
+  }
+
+  const handleRouteKeyChange = (routeKey?: string) => {
+    updateSearch({ routeKey: routeKey ?? null })
+  }
+
+  // On gap row click: only set rideTime — the date stays as the day the user was
+  // browsing, so single-line-map opens on the same day's departure.
+  const handleStartTimeClick = useCallback(
+    (rideTime: string) => {
+      updateSearch({ rideTime })
+    },
+    [updateSearch],
+  )
+
+  return (
+    <PageContainer>
+      <Typography className="page-title" variant="h4">
+        {t('gaps_page_title')}
+      </Typography>
+      <Alert severity="info" variant="outlined" icon={false}>
+        {t('gaps_page_description')}
+      </Alert>
+      <Grid container spacing={2} sx={{ maxWidth: INPUT_SIZE, width: '100%', mx: 'auto' }}>
+        {/* choose date */}
+        <Grid size={{ sm: 6, xs: 12 }}>
+          <CivilDateSelector value={date} onChange={handleDateChange} />
+        </Grid>
+        {/* choose operator */}
+        <Grid size={{ sm: 6, xs: 12 }}>
+          <OperatorSelector
+            operatorId={operatorId ?? undefined}
+            setOperatorId={handleOperatorChange}
+            excludeIsraelRailways
+          />
+        </Grid>
+        {/* choose line */}
+        <Grid size={{ sm: 6, xs: 12 }}>
+          <LineNumberSelector
+            disabled={!operatorId}
+            operatorId={operatorId ?? undefined}
+            date={date}
+            lineNumber={lineNumber ?? undefined}
+            setLineNumber={handleLineNumberChange}
+          />
+        </Grid>
+        {/* choose route */}
+        <Grid size={{ sm: 6, xs: 12 }}>
+          {routes?.length === 0 ? (
+            <NotFound>{t('line_not_found')}</NotFound>
+          ) : (
+            <RouteSelector
+              routes={routes || []}
+              disabled={!routes}
+              routeKey={routeKey ?? undefined}
+              setRouteKey={handleRouteKeyChange}
+            />
+          )}
+        </Grid>
+        {gapsQuery.isLoading && (
+          <Grid size={{ xs: 12 }}>
+            <Row>
+              <Label text={t('loading_gaps')} />
+              <CircularProgress />
+            </Row>
+          </Grid>
+        )}
+      </Grid>
+      {selectedRoute && (
+        <GapsTable
+          loading={gapsQuery.isLoading}
+          gaps={gaps}
+          singleLineMapBaseHref={singleLineMapBaseHref}
+          onStartTimeClick={handleStartTimeClick}
+          onlyGapped={ui.gapsOnly}
+          onOnlyGappedChange={(value) => setUi((prev) => ({ ...prev, gapsOnly: value }))}
+        />
+      )}
+    </PageContainer>
+  )
+}
+
+export default GapsPage
