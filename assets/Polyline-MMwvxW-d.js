@@ -1,0 +1,1 @@
+import{Xa as e,g as t,h as n,m as r,p as i}from"./index-CUbNfjVB.js";var a=e(n(),1),o=i(function({positions:e,...n},i){let o=new a.Polyline(e,n);return r(o,t(i,{overlayContainer:o}))},function(e,t,n){t.positions!==n.positions&&e.setLatLngs(t.positions)});export{o as t};
