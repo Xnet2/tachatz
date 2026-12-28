@@ -661,5 +661,6 @@
     "credit": "Data: The Public Knowledge Workshop"
   },
   "menu_group_rides": "Stops and rides",
-  "menu_group_more": "More data"
+  "menu_group_more": "More data",
+  "xnet_link": "Visit Xnet"
 }

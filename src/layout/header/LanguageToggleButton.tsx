@@ -1,7 +1,7 @@
-import { LanguageTwoTone } from '@mui/icons-material'
 import { Dropdown, type MenuProps } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '../ThemeContext'
+import { HeaderIcon } from './HeaderIcon'
 
 const languages = [
   { key: 'he', label: 'עברית' },
@@ -42,7 +42,7 @@ export const LanguageToggleButton = () => {
         className="header-link"
         aria-label={t('change_language')}
         title={t('change_language')}>
-        <LanguageTwoTone fontSize="inherit" />
+        <HeaderIcon name="globe" />
       </button>
     </Dropdown>
   )

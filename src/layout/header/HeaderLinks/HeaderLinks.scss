@@ -1,21 +1,22 @@
+@use '../../../resources/variables' as vars;
+
 .header-links {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 2px;
 }
 
 .header-link {
   display: flex;
   justify-content: center;
   align-items: center;
-  box-sizing: border-box;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 20px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: var(--muted);
   cursor: pointer;
   transition:
     background 0.15s ease,
@@ -25,9 +26,67 @@
     background: var(--accent-soft);
     color: var(--accent);
   }
+}
 
+.header-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.xnet-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  margin-inline-start: 8px;
+  padding-inline: 12px;
+  border-radius: 13px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  img {
+    width: 28px;
+    height: 28px;
+  }
+
+  // The logo is a black drawing.
+  .dark & img {
+    filter: invert(1);
+  }
+}
+
+.header-link,
+.xnet-link {
   &:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+}
+
+@media only screen and (width < vars.$mobile-max-width) {
+  .header-links {
+    gap: 0;
+  }
+
+  .header-link {
+    width: 36px;
+  }
+
+  .xnet-link {
+    margin-inline-start: 2px;
+    padding-inline: 5px;
+    background: none;
+
+    span {
+      display: none;
+    }
   }
 }

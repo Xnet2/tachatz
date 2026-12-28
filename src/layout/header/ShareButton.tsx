@@ -1,10 +1,10 @@
-import { CheckTwoTone, LinkTwoTone } from '@mui/icons-material'
 import { Tooltip } from 'antd'
 import { useCallback, useContext, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { GlobalSearchContext } from 'src/model/globalState'
 import { PageShareParamsContext } from 'src/model/routeContext'
+import { HeaderIcon } from './HeaderIcon'
 import { buildShareUrl } from './shareUrl'
 
 export const ShareButton = () => {
@@ -55,7 +55,7 @@ export const ShareButton = () => {
         className="header-link"
         onClick={handleShare}
         aria-label={copied ? t('link_copied') : t('share_link')}>
-        {copied ? <CheckTwoTone fontSize="inherit" /> : <LinkTwoTone fontSize="inherit" />}
+        <HeaderIcon name={copied ? 'check' : 'share'} />
       </button>
     </Tooltip>
   )

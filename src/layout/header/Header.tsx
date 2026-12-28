@@ -1,14 +1,15 @@
-import { MenuTwoTone } from '@mui/icons-material'
 import { Layout } from 'antd'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LayoutContextInterface, LayoutCtx } from '../LayoutContext'
 import { useTheme } from '../ThemeContext'
+import { HeaderIcon } from './HeaderIcon'
 import HeaderLinks from './HeaderLinks/HeaderLinks'
 import { LanguageToggleButton } from './LanguageToggleButton'
 import { Logo } from './Logo'
 import { ShareButton } from './ShareButton'
 import ToggleThemeButton from './ToggleThemeButton'
+import { XnetLink } from './XnetLink'
 import './Header.css'
 
 const { Header } = Layout
@@ -25,7 +26,7 @@ const MainHeader = () => {
           onClick={() => setDrawerOpen(true)}
           aria-label={t('open_menu_description')}
           title={t('open_menu_description')}>
-          <MenuTwoTone fontSize="inherit" />
+          <HeaderIcon name="menu" />
         </button>
         <Logo />
       </div>
@@ -33,6 +34,7 @@ const MainHeader = () => {
         <ShareButton />
         <LanguageToggleButton />
         <ToggleThemeButton toggleTheme={toggleTheme} isDarkTheme={isDarkTheme} />
+        <XnetLink />
       </HeaderLinks>
     </Header>
   )
